@@ -22,7 +22,7 @@ local player = Players.LocalPlayer
 
 -- === WHITELIST ===
 local MUSCLE_LEGENDS_PLACE_ID = 3623096087
-local Whitelist = { UserIds = { 11726368616, 11564446057 } }
+local Whitelist = { UserIds = { 11726368616, 11564446057 } } -- UserIds autorizados, separados por coma
 
 if game.PlaceId ~= MUSCLE_LEGENDS_PLACE_ID then
     return warn("[Hub] Solo funciona en Muscle Legends.")
@@ -548,26 +548,33 @@ end
 -- === UI (Elerium) ===
 local window = library:AddWindow("Alexander Hub Priv", {
     main_color = Color3.fromRGB(170, 20, 20),
-    min_size = Vector2.new(400, 430),
+    min_size = Vector2.new(520, 430),
     can_resize = true,
 })
 
 local function Switch(tab, titulo, default, cb)
     local sw = tab:AddSwitch(titulo, cb)
-    if default then pcall(function() sw:Set(true) end) end
+    if default then
+        pcall(function() sw:Set(true) end) -- marca el interruptor en la interfaz
+        pcall(cb, true)                    -- y aplica el estado por si Set no dispara el callback
+    end
     return sw
 end
 
 -- 1. FARM (Reps)
-local TabFarm = window:AddTab("Farm & Reps")
+local TabFarm = window:AddTab("Farm")
 TabFarm:AddLabel("— REPS —")
 local repDD = TabFarm:AddDropdown("Velocidad de Reps", function(o)
     State.FastRep = (o == "Fast Rep (100 r/s)")
     State.UltraFastRep = (o == "Ultra Fast (1000 r/s)")
 end)
-for _, o in ipairs({ "Normal (55 r/s)", "Fast Rep (100 r/s)", "Ultra Fast (1000 r/s)" }) do
+-- La lista queda seleccionada en la última opción agregada, así que se agrega Normal al final
+for _, o in ipairs({ "Ultra Fast (1000 r/s)", "Fast Rep (100 r/s)", "Normal (55 r/s)" }) do
     pcall(function() repDD:Add(o) end)
 end
+pcall(function() repDD:Set("Normal (55 r/s)") end)
+State.FastRep = false
+State.UltraFastRep = false
 TabFarm:AddSwitch("Auto Rep Farm", function(e)
     if e then StartAutoRep() else StopAutoRep() end
 end)
