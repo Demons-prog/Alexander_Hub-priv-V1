@@ -506,7 +506,6 @@ local function AddFriendsToWhitelist()
     return n
 end
 
--- (corregido: este bloque estaba corrupto / mal cerrado en el original)
 Track(Players.PlayerAdded:Connect(function(plr)
     if State.AutoWhitelistFriends and IsFriend(plr) then
         State.AutoKillWhitelist[plr.UserId] = true
@@ -530,8 +529,8 @@ local function HitPlayer(plr)
     local char = GetCharacter()
     local hrp = char and char:FindFirstChild("HumanoidRootPart")
     if not hrp or not plr or not plr.Character then return false end
-        local tchar = plr.Character
-    local thrp = tchar:FindFirstChild("HumanoidRootPart")
+    local tchar = plr.Character
+        local thrp = tchar:FindFirstChild("HumanoidRootPart")
     local hum = tchar:FindFirstChildOfClass("Humanoid")
     if not (thrp and hum and hum.Health > 0) then return false end
     if tchar:FindFirstChildOfClass("ForceField") then return false end -- zona segura
