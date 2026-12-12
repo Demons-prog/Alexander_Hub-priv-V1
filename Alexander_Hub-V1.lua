@@ -525,17 +525,21 @@ end
 
 Track(Players.PlayerAdded:Connect(function(plr)
     if State.AutoWhitelistFriends and IsFriend(plr) then
+        State.AutoWhitelistFriends and IsFriend(plr) then
         State.AutoKillWhitelist[plr.UserId] = true
     end
 end))
 
+-- [FIX 2] FindPlayerByName: protegido contra DisplayName nil
 local function FindPlayerByName(txt)
     if not txt or txt == "" then return nil end
     local exact = Players:FindFirstChild(txt)
     if exact then return exact end
     local low = string.lower(txt)
     for _, p in ipairs(Players:GetPlayers()) do
-        if string.sub(string.lower(p.Name), 1, #low) == low or string.sub(string.lower(p.DisplayName), 1, #low) == low then
+        local name = string.lower(p.Name)
+        local disp = (p.DisplayName and string.lower(p.DisplayName)) or ""
+        if string.sub(name, 1, #low) == low or string.sub(disp, 1, #low) == low then
             return p
         end
     end
@@ -804,6 +808,7 @@ local function Destroy()
     end
     State.AutoSell.Enabled = false
     State.AutoEvo.Enabled = false
+    State.ZeroDegreesPos = nil -- [FIX 1] limpia la CFrame guardada
     StopAutoRep()
     for _, c in ipairs(Connections) do pcall(function() c:Disconnect() end) end
     RemoveGui()
