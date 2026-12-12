@@ -22,7 +22,7 @@ local player = Players.LocalPlayer
 
 -- === WHITELIST ===
 local MUSCLE_LEGENDS_PLACE_ID = 3623096087
-local Whitelist = { UserIds = { 11726368616 , 11564446057 } } -- UserIds autorizados, separados por coma
+local Whitelist = { UserIds = { 11726368616, 11564446057 } }
 
 if game.PlaceId ~= MUSCLE_LEGENDS_PLACE_ID then
     return warn("[Hub] Solo funciona en Muscle Legends.")
