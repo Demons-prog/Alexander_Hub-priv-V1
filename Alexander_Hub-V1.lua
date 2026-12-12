@@ -525,8 +525,6 @@ end
 
 Track(Players.PlayerAdded:Connect(function(plr)
     if State.AutoWhitelistFriends and IsFriend(plr) then
-        State.AutTrack(Players.PlayerAdded:Connect(function(plr)
-    if State.AutoWhitelistFriends and IsFriend(plr) then
         State.AutoKillWhitelist[plr.UserId] = true
     end
 end))
@@ -651,8 +649,134 @@ end)
 TabBoss:AddLabel("— Bosses a farmear —")
 for _, boss in ipairs({ "Boss1", "Boss2", "Boss3", "Boss4", "Boss5", "RainbowBoss" }) do
     Switch(TabBoss, "Farmear " .. (BOSS_DISPLAY[boss] or boss), true, function(e) State.BossSelection[boss] = e end)
+end
+-- 3. PETS + PACK DEL CAOS
+local TabPets = window:AddTab("Pets")
+TabPets:AddLabel("— VENDER —")
+TabPets:AddTextBox("Mascotas a vender (separa con comas)", function(txt)
+    State.AutoSell.SelectedPets = ParseNames(txt)
+end, { clear = false })
+TabPets:AddSwitch("Mantener 1 por tipo (Vender)", function(e) State.AutoSell.KeepOnePerType = e end)
+TabPets:AddSwitch("AUTO SELL (no vende equipadas)", function(e)
+    if e then StartAutoSell() else State.AutoSell.Enabled = false end
+end)
+TabPets:AddButton("Limpiar selección de venta", function() State.AutoSell.SelectedPets = {} end)
+
+TabPets:AddLabel("— EVOLUCIONAR —")
+TabPets:AddTextBox("Mascotas a evolucionar (comas)", function(txt)
+    State.AutoEvo.SelectedPets = ParseNames(txt)
+end, { clear = false })
+TabPets:AddSwitch("Mantener 1 base (Evo)", function(e) State.AutoEvo.KeepOneBase = e end)
+TabPets:AddSwitch("AUTO EVO", function(e)
+    if e then StartAutoEvo() else State.AutoEvo.Enabled = false end
+end)
+TabPets:AddButton("Limpiar selección de evo", function() State.AutoEvo.SelectedPets = {} end)
+
+local TabChaos = window:AddTab("Pack Caos")
+TabChaos:AddSwitch("Pack Vida (Mighty Monster)", function(e)
+    local wasOn = State.ChaosHealth
+    State.ChaosHealth = e
+    if e and not wasOn then
+        task.spawn(function()
+            while State.Alive and State.ChaosHealth do
+                pcall(EquipChaosPack, "vida")
+                task.wait(1.5)
+            end
+        end)
+    end
+end)
+TabChaos:AddSwitch("Pack Daño (Wild Wizard)", function(e)
+    local wasOn = State.ChaosDamage
+    State.ChaosDamage = e
+    if e and not wasOn then
+        task.spawn(function()
+            while State.Alive and State.ChaosDamage do
+                pcall(EquipChaosPack, "dano")
+                task.wait(1.5)
+            end
+        end)
+    end
+end)
+TabChaos:AddButton("Equipar Pack Vida una vez", function() pcall(EquipChaosPack, "vida") end)
+TabChaos:AddButton("Equipar Pack Daño una vez", function() pcall(EquipChaosPack, "dano") end)
+
+-- 4. KILLS
+local TabKills = window:AddTab("Kills")
+TabKills:AddSwitch("Auto Kill Jugadores", function(e) State.AutoKill = e end)
+Switch(TabKills, "Proteger amigos automáticamente", true, function(e)
+    State.AutoWhitelistFriends = e
+    if e then AddFriendsToWhitelist() end
+end)
+TabKills:AddButton("Whitelist: Agregar TODOS mis amigos", function()
+    Notify("Whitelist", AddFriendsToWhitelist() .. " amigos añadidos.")
+end)
+TabKills:AddButton("Whitelist: Limpiar Lista", function() State.AutoKillWhitelist = {} end)
+TabKills:AddLabel("— TARGET KILL —")
+TabKills:AddTextBox("Nombre del objetivo", function(txt)
+    State.KillTarget = (txt ~= "" and txt) or nil
+end, { clear = false })
+TabKills:AddSwitch("Target Kill (solo al objetivo)", function(e) State.KillTargetEnabled = e end)
+TabKills:AddButton("Matar objetivo AHORA (una vez)", function()
+    local plr = FindPlayerByName(State.KillTarget)
+    if not plr or plr == player then return Notify("Target Kill", "Jugador no encontrado.") end
+    task.spawn(function() HitPlayer(plr) end)
+end)
+
+-- 5. EXTRAS
+local TabMisc = window:AddTab("Jugador & Extras")
+TabMisc:AddSlider("Velocidad", function(v)
+    v = math.floor(v + 0.5)
+    if State.WalkSpeed == nil and v == 16 then return end
+    State.WalkSpeed = v
+    local h = GetHum(); if h then h.WalkSpeed = v end
+end, { min = 16, max = 250 })
+TabMisc:AddSlider("Salto", function(v)
+    v = math.floor(v + 0.5)
+    if State.JumpPower == nil and v == 50 then return end
+    State.JumpPower = v
+    local h = GetHum(); if h then h.UseJumpPower = true; h.JumpPower = v end
+end, { min = 50, max = 300 })
+TabMisc:AddSwitch("Noclip", function(e) State.Noclip = e end)
+TabMisc:AddSwitch("Salto Infinito", function(e) State.InfJump = e end)
+Switch(TabMisc, "Anti-AFK", true, function(e) State.AntiAFK = e end)
+TabMisc:AddSwitch("Auto Girar Ruleta", function(e) State.AutoSpinWheel = e end)
+
+TabMisc:AddLabel("— RENDIMIENTO —")
+local statA = TabMisc:AddLabel("Calculando...")
+local statB = TabMisc:AddLabel("")
+local statC = TabMisc:AddLabel("")
+task.spawn(function()
+    local lastStr, lastTime = GetStats().Str, tick()
+    while State.Alive do
+        task.wait(5)
+        local st = GetStats()
+        local now = tick()
+        local dt = now - lastTime
+        if dt > 0 then
+            local rate = (st.Str - lastStr) / dt
+            SetLabel(statA, string.format("Rebirths: %d | Fuerza: %s", st.Reb, fmt(st.Str)))
+            SetLabel(statB, string.format("Req: %s | Hora: %s", fmt(GetRequiredStrength()), fmt(rate * 3600)))
+            SetLabel(statC, string.format("Día: %s | Sem: %s", fmt(rate * 86400), fmt(rate * 604800)))
+            lastStr, lastTime = st.Str, now
         end
-        local TabSet = window:AddTab("Ajustes")
+    end
+end)
+
+TabMisc:AddLabel("— PORTAL CERO GRADOS —")
+TabMisc:AddButton("1. Guardar Ubicación", function()
+    local hrp = GetHRP()
+    if hrp then State.ZeroDegreesPos = hrp.CFrame; Notify("Portal", "Ubicación guardada.") end
+end)
+TabMisc:AddButton("2. Teletransportarse al Portal", function()
+    local hrp = GetHRP()
+    if hrp and State.ZeroDegreesPos then
+        hrp.CFrame = State.ZeroDegreesPos
+        hrp.AssemblyLinearVelocity = Vector3.zero
+    else
+        Notify("Portal", "Primero guarda una ubicación.")
+    end
+end)
+local TabSet = window:AddTab("Ajustes")
 TabSet:AddSwitch("Modo bajos gráficos", function(e)
     State.LowGraphics = e
     pcall(function()
